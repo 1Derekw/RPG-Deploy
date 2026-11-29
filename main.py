@@ -4357,15 +4357,23 @@ def upgrade_traps(state):
         return craft_page(state)
 
     state.trap_count += 1
-
-    state.message = (
-        "You upgraded your trap capacity to "
-        + str(state.trap_count)
-        + " traps! The next upgrade will cost "
-        + str(state.trap_count * 2)
-        + " wood."
-    )
-
+    if state.trap_count < 5:
+        
+        state.message = (
+            "You upgraded your trap capacity to "
+            + str(state.trap_count)
+            + " traps! The next upgrade will cost "
+            + str(state.trap_count * 2)
+            + " wood."
+        )
+        return (state.message)
+    else:
+            state.message = (
+            "You upgraded your trap capacity to "
+            + str(state.trap_count)
+            + " traps! 
+            )
+        return (state.message)
     add_log(state, state.message)
     return craft_page(state)
 
