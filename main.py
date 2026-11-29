@@ -3962,18 +3962,9 @@ def craft_page(state):
         #crafting_storage h2, #crafting_storage h3 {
             margin-top: 4px;
             margin-bottom: 5px;
-        }
         #craft_options button {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: auto;
-            min-height: 0;
             margin: 3px 2px;
             padding: 5px 8px;
-            line-height: 1.25;
-            vertical-align: top;
             white-space: pre-line;
             text-align: center;
         }
