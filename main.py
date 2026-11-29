@@ -4646,16 +4646,16 @@ def make_initial_state():
             "wood": 0,
             "iron": 0,
             "leather": 0,
-            "rations": 150,
+            "rations": 15,
             "medicine": 1,
             "club": 0,
-            "stake": 500,
+            "stake": 0,
             "iron sword": 0,
             "bow": 0,
             "arrows": 0,
-            "sinew": 20,
-            "scaffolding": 10,
-            "crafting tablet": 1
+            "sinew": 0,
+            "scaffolding": 0,
+            "crafting tablet": 0
         },
 
         storage={
@@ -4674,7 +4674,7 @@ def make_initial_state():
             "crafting tablet": 0
         },
 
-        capacity=4000,
+        capacity=40,
 
         weapon_name="Fists",
         weapon_weight=0,
@@ -4714,7 +4714,7 @@ def make_initial_state():
         completed_mines=[],
         iron_crafting_unlocked=False,
 
-        skeleton_safe_steps=1000,
+        skeleton_safe_steps=0,
         protein_shake=False,
         tower_location=TOWER_LOCATION,
         tower_level=0,
