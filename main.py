@@ -418,6 +418,11 @@ class State:
     # True while the player is using the Crafting Tablet from a loot page.
     tablet_mode: bool = False
 
+    # Lumberyards: same flow as houses, with their own progress.
+    lumberyards: list = None
+    lumberyard_progress: dict = None
+    completed_lumberyards: list = None
+
 
 # ==========================================
 # EVENT LOG
@@ -584,7 +589,7 @@ MATERIAL_ITEMS = ["wood", "iron", "leather", "rations", "sinew", "arrows"]
 
 # Items that can be rolled as loot (no weapons or tools).
 LOOT_ROLLABLE_ITEMS = [
-    "wood", "iron", "leather", "rations", "medicine"
+    "wood", "iron", "leather", "rations", "medicine", "sinew"
 ]
 
 # Items that get an "All" button in the storage column.
@@ -1379,6 +1384,27 @@ def finish_loot(state):
         add_log(state, state.message)
         return map_page(state)
 
+    if action == "lumberyard_first":
+        state.lumberyard_progress[str(state.current_location)] = "first_guard_done"
+        state.location_stage = 0
+        state.message = "The Lumberjack is defeated."
+        add_log(state, state.message)
+        return location_page(state)
+
+    if action == "lumberyard_end":
+        location = state.current_location
+
+        if location not in state.completed_lumberyards:
+            state.completed_lumberyards.append(location)
+
+        if location not in state.searched_locations:
+            state.searched_locations.append(location)
+
+        state.location_stage = 0
+        state.message = "You finished exploring the lumberyard. The location is now secured."
+        add_log(state, state.message)
+        return map_page(state)
+
     if action == "mine_first":
         state.mine_progress[str(state.current_location)] = "first_guard_done"
         state.location_stage = 0
@@ -1524,7 +1550,12 @@ def healing_available(state, item):
 # ==========================================
 
 def reach_location_end(state, location_type):
-    state.pending_loot = roll_loot(8, True)
+    if location_type == "lumberyard":
+        state.pending_loot = roll_loot(5, True)
+        bonus_wood = random.randint(6, 12)
+        state.pending_loot["wood"] = state.pending_loot.get("wood", 0) + bonus_wood
+    else:
+        state.pending_loot = roll_loot(8, True)
     state.dropped_items = {}
 
     if location_type == "stronghold":
@@ -1538,6 +1569,13 @@ def reach_location_end(state, location_type):
         state.loot_return_action = "house_end"
         state.message = (
             "You have reached the end of the house! "
+            "Choose which supplies to carry."
+        )
+
+    elif location_type == "lumberyard":
+        state.loot_return_action = "lumberyard_end"
+        state.message = (
+            "You have reached the end of the lumberyard! "
             "Choose which supplies to carry."
         )
 
@@ -1853,7 +1891,7 @@ def complete_combat_victory(state, turn_messages):
             state.loot_return_action = "skeleton"
 
         elif combat_kind in TOWER_LEVEL_KINDS:
-            # Tower levels give 5 rolls, with wood and iron rerolled.
+            # Tower levels give 5 rolls from the tower's own loot table.
             # (Spawned Skeletons never drop anything.)
             state.pending_loot = roll_tower_loot(5)
             state.loot_return_action = "tower_level"
@@ -1882,6 +1920,18 @@ def complete_combat_victory(state, turn_messages):
         elif combat_kind == "house_first":
             state.pending_loot = roll_loot(6)
             state.loot_return_action = "house_first"
+
+        elif combat_kind == "lumberyard_first":
+            state.pending_loot = roll_loot(6)
+            state.loot_return_action = "lumberyard_first"
+
+        elif combat_kind == "lumberyard_buff":
+            for message in turn_messages:
+                add_log(state, message)
+
+            state.selected_attacks = []
+            state.selected_healing = []
+            return reach_location_end(state, "lumberyard")
 
         elif combat_kind == "mine_first":
             state.pending_loot = roll_loot(6)
@@ -2294,6 +2344,16 @@ def create_locations():
     return houses, strongholds, iron_mines
 
 
+LUMBERYARD_LOCATIONS = [
+    (19, 29),
+    (31, 21),
+    (45, 27),
+    (29, 38),
+    (23, 50),
+    (40, 50)
+]
+
+
 def find_closest_stronghold(state):
     if not state.strongholds:
         return None
@@ -2370,6 +2430,13 @@ def map_symbol(state, x, y):
     if location in state.roads:
         return "#"
 
+    # Lumberyards work like houses: L when found, l when completed.
+    if location in state.completed_lumberyards:
+        return "l"
+
+    if location in state.lumberyards:
+        return "L" if location in state.explored else " "
+
     # Completed houses remain marked; undiscovered houses are hidden
     # until the player explores their surrounding map area.
     if location in state.completed_houses or location in state.searched_locations:
@@ -2411,7 +2478,7 @@ def map_page(state):
             "@ = You | C = Camp | S = Stronghold | "
             "O = Outpost"
         ),
-        Text("H = House | I = Iron Mine"),
+        Text("H = House | L = Lumberyard | I = Iron Mine"),
         Text("T = The Tower | # = Road"),
         Text("Rations: " + str(state.inventory.get("rations", 0))),
         Text(
@@ -2548,8 +2615,14 @@ def move_player_in_direction(state, direction):
         and location not in state.completed_houses
     )
 
+    enterable_lumberyard = (
+        location in state.lumberyards
+        and location not in state.completed_lumberyards
+    )
+
     if (
         enterable_house
+        or enterable_lumberyard
         or location in state.strongholds
         or location in state.iron_mines
         or tower_accessible
@@ -2680,6 +2753,35 @@ def location_page(state):
             content.append(Button("Explore Further", "explore_mine_further"))
         else:
             content.append(Text("An Iron Miner is guarding the mine."))
+            content.append(Button("Explore", "explore_location"))
+
+        content.append(Button("Leave", "leave_location"))
+        return Page(state, content)
+
+    if location in state.lumberyards:
+        if location in state.completed_lumberyards:
+            return Page(
+                state,
+                event_log_content(state) + [
+                    Header("LUMBERYARD"),
+                    Text("You have already cleared this lumberyard."),
+                    Button("Leave", "leave_location")
+                ]
+            )
+
+        key = str(location)
+        progress = state.lumberyard_progress.get(key, "")
+
+        content = event_log_content(state) + [
+            Header("LUMBERYARD"),
+            Text("You have reached a lumberyard.")
+        ]
+
+        if progress == "first_guard_done":
+            content.append(Text("The Lumberjack is defeated."))
+            content.append(Button("Explore Further", "explore_lumberyard_further"))
+        else:
+            content.append(Text("A Lumberjack stands guard in the lumberyard."))
             content.append(Button("Explore", "explore_location"))
 
         content.append(Button("Leave", "leave_location"))
@@ -2951,6 +3053,17 @@ def explore_location(state):
         state.location_stage = 1
         return battle_page(state)
 
+    if location in state.lumberyards:
+        key = str(location)
+
+        if state.lumberyard_progress.get(key, "") == "first_guard_done":
+            state.message = "You have already defeated the Lumberjack."
+            return location_page(state)
+
+        start_combat(state, "Lumberjack", 110, 10, "lumberyard_first")
+        state.location_stage = 1
+        return battle_page(state)
+
     if location in state.houses:
         key = str(location)
 
@@ -3016,6 +3129,30 @@ def explore_house_further(state):
         120,
         15,
         "house_buff"
+    )
+
+    return battle_page(state)
+
+
+# ==========================================
+# EXPLORE FURTHER: LUMBERYARD
+# ==========================================
+
+@route
+def explore_lumberyard_further(state):
+    chance = random.randint(1, 2)
+
+    if chance == 1:
+        state.message = "You found the end of the lumberyard!"
+        add_log(state, state.message)
+        return reach_location_end(state, "lumberyard")
+
+    start_combat(
+        state,
+        "Buff Lumberjack",
+        170,
+        15,
+        "lumberyard_buff"
     )
 
     return battle_page(state)
@@ -3563,6 +3700,7 @@ def explore(state):
 
     # completed_houses is NOT reset: finished houses stay finished.
     state.house_progress = {}
+    state.lumberyard_progress = {}
 
     state.tower_active = False
     state.tower_level = 0
@@ -4508,16 +4646,16 @@ def make_initial_state():
             "wood": 0,
             "iron": 0,
             "leather": 0,
-            "rations": 15,
+            "rations": 150,
             "medicine": 1,
             "club": 0,
-            "stake": 0,
+            "stake": 500,
             "iron sword": 0,
             "bow": 0,
             "arrows": 0,
-            "sinew": 0,
-            "scaffolding": 0,
-            "crafting tablet": 0
+            "sinew": 20,
+            "scaffolding": 10,
+            "crafting tablet": 1
         },
 
         storage={
@@ -4536,7 +4674,7 @@ def make_initial_state():
             "crafting tablet": 0
         },
 
-        capacity=40,
+        capacity=4000,
 
         weapon_name="Fists",
         weapon_weight=0,
@@ -4568,12 +4706,15 @@ def make_initial_state():
 
         house_progress={},
         completed_houses=[],
+        lumberyards=list(LUMBERYARD_LOCATIONS),
+        lumberyard_progress={},
+        completed_lumberyards=[],
         iron_mines=iron_mines,
         mine_progress={},
         completed_mines=[],
         iron_crafting_unlocked=False,
 
-        skeleton_safe_steps=0,
+        skeleton_safe_steps=1000,
         protein_shake=False,
         tower_location=TOWER_LOCATION,
         tower_level=0,
