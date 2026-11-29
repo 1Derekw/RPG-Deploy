@@ -3972,6 +3972,14 @@ def craft_page(state):
             line-height: 1.25;
             vertical-align: top;
             white-space: pre-line;
+            text-align: center;
+        }
+        /* Drafter places button labels inside paragraph elements.
+           Remove their default paragraph spacing so labels sit tightly
+           inside the buttons, as in the intended layout. */
+        #craft_options button p {
+            margin: 0 !important;
+            padding: 0 !important;
         }
         #craft_options p, #crafting_storage p {
             margin: 4px 0;
