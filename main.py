@@ -3964,7 +3964,10 @@ def craft_page(state):
             margin-bottom: 5px;
         }
         #craft_options button {
-            display: inline-block;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             height: auto;
             min-height: 0;
             margin: 3px 2px;
