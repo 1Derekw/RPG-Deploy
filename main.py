@@ -3714,7 +3714,7 @@ RECIPES = {
     "leather": {"rations": 5},
     "sinew": {"leather": 2},
     "arrows": {"iron": 1, "wood": 5, "sinew": 2},
-    "bow": {"wood": 10, "sinew": 3},
+    "bow": {"wood": 5, "sinew": 3},
     "scaffolding": {"wood": 2, "sinew": 1},
     "protein shake": {"medicine": 8},
     "shield": {"iron": 1, "wood": 5, "leather": 2},
