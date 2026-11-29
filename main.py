@@ -302,6 +302,10 @@ ITEM_DESCRIPTIONS = {
         "text": "Great for crafting on the go!",
         "italic": False
     },
+    "stake": {
+        "text": "Breaks on use.",
+        "italic": False
+    },
     "crown": {
         "text": "heavy the head that wears the crown",
         "italic": True
@@ -3109,7 +3113,6 @@ def camp_page(state):
 
     content = event_log_content(state) + [
         Header("THE CAMPSITE"),
-        Text("You are safe here."),
         Button(
             "Rest (Medicine) - Full Heal",
             "rest_at_camp",
@@ -3131,9 +3134,11 @@ def camp_page(state):
             + " / " + str(state.capacity)
         ),
 
-        Button("Explore", "explore"),
-        Button("Storage", "storage_page"),
-        Button("Craft", "craft_page"),
+        Div(
+            Button("Explore", "explore"),
+            Button("Storage", "storage_page"),
+            Button("Craft", "craft_page")
+        ),
 
         Header("Camp Activities"),
         Button("Collect Traps", "use_traps"),
@@ -3861,9 +3866,9 @@ def craft_page(state):
             Header("Equipment"),
             Button("Medicine" + cost_suffix(state, RECIPES["medicine"]), "craft_medicine"),
             Button("Club" + cost_suffix(state, RECIPES["club"]), "craft_club"),
-            Button("Stake" + cost_suffix(state, RECIPES["stake"]) + " (Breaks on use)", "craft_stake"),
-            Button("Iron Sword" + cost_suffix(state, RECIPES["iron sword"]), "craft_sword"),
-            Button("Crafting Tablet" + cost_suffix(state, RECIPES["crafting tablet"]), "craft_tablet"),
+            Button("Stake" + cost_suffix(state, RECIPES["stake"]), "craft_stake"),
+            Button("Iron Sword\n" + cost_suffix(state, RECIPES["iron sword"]).strip(), "craft_sword"),
+            Button("Crafting Tablet\n" + cost_suffix(state, RECIPES["crafting tablet"]).strip(), "craft_tablet"),
             Button("Bow" + cost_suffix(state, RECIPES["bow"]), "craft_bow"),
             id="craft_equipment"
         ),
@@ -3872,21 +3877,25 @@ def craft_page(state):
             Button("Iron" + cost_suffix(state, RECIPES["iron"]), "craft_iron"),
             Button("Leather" + cost_suffix(state, RECIPES["leather"]), "craft_leather"),
             Button("Sinew" + cost_suffix(state, RECIPES["sinew"]), "craft_sinew"),
-            Button("Arrows (10)" + cost_suffix(state, RECIPES["arrows"]), "craft_arrows"),
-            Button("Scaffolding" + cost_suffix(state, RECIPES["scaffolding"]), "craft_scaffolding"),
+            Button("Arrows (10)\n" + cost_suffix(state, RECIPES["arrows"]).strip(), "craft_arrows"),
+            Button("Scaffolding\n" + cost_suffix(state, RECIPES["scaffolding"]).strip(), "craft_scaffolding"),
             id="craft_materials"
         ),
         Div(
             Header("Permanent Upgrades"),
-            Button("Protein Shake" + cost_suffix(state, RECIPES["protein shake"]), "craft_protein_shake"),
-            Text("Permanently adds 5 damage to weapon attacks."),
+            Div(
+                Button("Protein Shake" + cost_suffix(state, RECIPES["protein shake"]), "craft_protein_shake"),
+                Text("Permanently adds 5 damage to weapon attacks.")
+            ),
             Div(Button("Shield" + cost_suffix(state, RECIPES["shield"]), "craft_shield")),
-            Button("Upgrade Trap Capacity", "upgrade_traps"),
-            *(
-                [
-                    Text("Current traps: " + str(state.trap_count)),
-                    Text("Next trap upgrade: " + cost_text(state, next_trap_cost).lower())
-                ] if state.trap_count < 5 else []
+            Div(
+                Button("Upgrade Trap Capacity", "upgrade_traps"),
+                *(
+                    [
+                        Text("Current traps: " + str(state.trap_count)),
+                        Text("Next trap upgrade: " + cost_text(state, next_trap_cost).lower())
+                    ] if state.trap_count < 5 else []
+                )
             ),
             Button("Leather Armor (+50 Max HP)" + cost_suffix(state, RECIPES["leather armor"]), "craft_leather_armor"),
             Button("Iron Armor (+100 Max HP)" + cost_suffix(state, RECIPES["iron armor"]), "craft_iron_armor"),
@@ -3908,12 +3917,12 @@ def craft_page(state):
         back_button = Button("Back to Camp", "camp_page")
 
     content = event_log_content(state) + intro + [
+        Div(back_button, id="craft_back"),
         Div(
             Div(crafting_options, id="crafting_left"),
             Div(*side_content, id="crafting_storage"),
             id="craft_layout"
-        ),
-        Div(back_button, id="craft_back")
+        )
     ]
 
     return Page(
@@ -3957,6 +3966,7 @@ def craft_page(state):
         #craft_options button {
             margin: 3px 2px;
             padding: 5px 8px;
+            white-space: pre-line;
         }
         #craft_options p, #crafting_storage p {
             margin: 4px 0;
@@ -4562,4 +4572,5 @@ start_server(
     theme="terminal",
     site_title="THE DUNGEON"
 )
+
 
