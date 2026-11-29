@@ -3977,6 +3977,19 @@ def craft_page(state):
         /* Drafter places button labels inside paragraph elements.
            Remove their default paragraph spacing so labels sit tightly
            inside the buttons, as in the intended layout. */
+        #craft_options button,
+        #craft_options button * {
+            box-sizing: border-box;
+        }
+        /* Reset spacing on every element Drafter may wrap around a
+           button label (not just paragraphs). The wrapper was adding
+           the unwanted blank space above the label. */
+        #craft_options button * {
+            display: inline;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: inherit;
+        }
         #craft_options button p {
             margin: 0 !important;
             padding: 0 !important;
