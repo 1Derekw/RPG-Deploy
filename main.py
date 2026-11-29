@@ -743,13 +743,13 @@ def roll_loot(number_of_rolls=5, reroll_empty=False):
 
         if roll <= 40:
             pass
-        elif roll <= 70:
+        elif roll <= 65:
             loot["rations"] += random.randint(1, 2)
             found_item = True
         elif roll <= 85:
-            loot["wood"] += random.randint(1, 2)
+            loot["wood"] += random.randint(1, 3)
             found_item = True
-        elif roll <= 95:
+        elif roll <= 92.5:
             loot["leather"] += random.randint(1, 2)
             found_item = True
         elif roll <= 97.5:
@@ -767,8 +767,10 @@ def roll_loot(number_of_rolls=5, reroll_empty=False):
 
 def roll_tower_loot(number_of_rolls=5):
     # The tower's own loot table (every roll counts):
-    #   40% nothing
-    #   30% 1 to 6 wood
+    #   35% nothing
+    #   5%  1 iron
+    #   10% 1 sinew
+    #   20% 1 to 6 wood
     #   20% 3 to 7 rations
     #   10% 1 to 2 medicine
     loot = {
@@ -776,14 +778,19 @@ def roll_tower_loot(number_of_rolls=5):
         "wood": 0,
         "leather": 0,
         "medicine": 0,
-        "iron": 0
+        "iron": 0,
+        "sinew": 0
     }
 
     for _ in range(number_of_rolls):
         roll = random.randint(1, 100)
 
-        if roll <= 40:
+        if roll <= 5:
+            loot["iron"] += 1
+        elif roll <= 40:
             pass
+        elif roll <= 50:
+            loot["sinew"] += 1
         elif roll <= 70:
             loot["wood"] += random.randint(1, 6)
         elif roll <= 90:
